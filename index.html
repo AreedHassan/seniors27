@@ -115,6 +115,11 @@ form :focus-visible{outline-color:var(--denim)}
 <label class="file"><input type="file" accept="image/*,video/*" data-i="1"><span>Polaroid 2</span><small>Add photo or video</small></label>
 <label class="file"><input type="file" accept="image/*,video/*" data-i="2"><span>iPod screen</span><small>Add photo or video</small></label>
 <label class="file"><input type="file" accept="image/*,video/*" data-i="3"><span>Camera screen</span><small>Add photo or video</small></label>
+<label class="file"><input type="file" accept="image/*,video/*" data-i="4"><span>Ticket photo</span><small>Add photo or video</small></label>
+<label class="file"><input type="file" accept="image/*,video/*" data-i="5"><span>Lid photo left</span><small>Add photo or video</small></label>
+<label class="file"><input type="file" accept="image/*,video/*" data-i="6"><span>Lid photo right</span><small>Add photo or video</small></label>
+<label class="file"><input type="file" accept="image/*,video/*" data-i="7"><span>Tin photo right</span><small>Add photo or video</small></label>
+<label class="file"><input type="file" accept="image/*,video/*" data-i="8"><span>Tin photo middle</span><small>Add photo or video</small></label>
 </div>
 <p class="adj" id="adj" hidden></p>
 <div class="sl off" id="sl">
@@ -137,7 +142,7 @@ form :focus-visible{outline-color:var(--denim)}
 <div id="fields2" hidden>
 <fieldset>
 <legend>Your ticket</legend>
-<label class="lab" for="title">Title<input id="title" type="text" maxlength="60" placeholder="e.g. Last bench legends"></label>
+<input id="title" type="hidden">
 <div class="two">
 <label for="date">Date<input id="date" type="date"></label>
 <label for="cat">Type<select id="cat"><option value="-1">None</option><option value="0">Voyage</option><option value="1">Sport</option><option value="2">Movie</option><option value="3">Musical</option><option value="4">Etc</option></select></label>
@@ -2928,7 +2933,12 @@ const S1={n:'pic',lim:150};
 const S2=[{n:'Polaroid 1',cx:536.8,cy:220.8,w:198.5,h:193.5,rot:0,bg:'#0d0d0d',hc:'#8c8c8c'},
  {n:'Polaroid 2',cx:765.2,cy:221.5,w:198.5,h:194,rot:0,bg:'#0d0d0d',hc:'#8c8c8c'},
  {n:'iPod screen',cx:322.8,cy:684,w:213.5,h:169,rot:0,bg:'#fbfbf9',hc:'#a9a69e'},
- {n:'Camera screen',cx:612.3,cy:804.8,w:266.5,h:198.2,rot:-15.9*Math.PI/180,bg:'#fbfbf9',hc:'#a9a69e'}];
+ {n:'Camera screen',cx:612.3,cy:804.8,w:266.5,h:198.2,rot:-15.9*Math.PI/180,bg:'#fbfbf9',hc:'#a9a69e'},
+ {n:'Ticket photo',cx:309,cy:253,w:170,h:132,rot:0,bg:'#bcbcbc',hc:'#6f6f6f',post:true},
+ {n:'Lid photo left',cx:478,cy:378,w:86,h:66,rot:-.05,bg:'#e9e9e6',hc:'#8c8c8c',post:true,pad:0,fr:4,hf:14,ht:'photo'},
+ {n:'Lid photo right',cx:834,cy:392,w:108,h:100,rot:.04,bg:'#e9e9e6',hc:'#8c8c8c',post:true,pad:0,fr:4,hf:16,ht:'photo'},
+ {n:'Tin photo right',cx:857,cy:580,w:117,h:110,rot:.04,bg:'#e9e9e6',hc:'#8c8c8c',post:true,pad:0,fr:4,hf:16,ht:'photo'},
+ {n:'Tin photo middle',cx:524,cy:592,w:126,h:112,rot:-.04,bg:'#e9e9e6',hc:'#8c8c8c',post:true,pad:0,fr:4,hf:16,ht:'photo'}];
 [S1,...S2].forEach(s=>Object.assign(s,{el:null,vid:false,zoom:1,ox:0,oy:0,dirty:true}));S2.forEach(s=>s.lim=200);
 let tpl=1,mode='still',sel=0,fi=0,timer=null,raf=0,busy=false,url=null,dl=null,stars=0,tdirty=true;
 const act=()=>tpl===1?S1:S2[sel];
@@ -2988,9 +2998,9 @@ function render1(c,px,f,hints){
 // ---------- template 2: fav people tin
 const PAD=10;
 function slotFill(c,s,hints){ // origin at the slot's centre, tin units
- const W=s.w+PAD*2,H=s.h+PAD*2;c.fillStyle=s.bg;c.fillRect(-W/2-1,-H/2-1,W+2,H+2);
+ const P=s.pad??PAD,W=s.w+P*2,H=s.h+P*2;c.fillStyle=s.bg;c.fillRect(-W/2-1,-H/2-1,W+2,H+2);
  if(s.el){const[mw,mh]=mdim(s);if(mw&&mh){const k=Math.max(W/mw,H/mh)*s.zoom;try{c.drawImage(s.el,-mw*k/2+s.ox,-mh*k/2+s.oy,mw*k,mh*k)}catch(e){}}}
- else if(hints){c.fillStyle=s.hc;c.font='19px '+F;c.textAlign='center';c.textBaseline='middle';c.fillText('photo or video',0,0)}
+ else if(hints){c.fillStyle=s.hc;c.font=(s.hf||19)+'px '+F;c.textAlign='center';c.textBaseline='middle';c.fillText(s.ht||'photo or video',0,0)}
 }
 const TK={x:196,y:100,w:228,h:268},BOX=[233,273,312,351,386],STX=[285.7,312.3,338.3,364.3,391];
 function ticket(c,hints,j=Z){
@@ -2999,20 +3009,15 @@ function ticket(c,hints,j=Z){
  if(d.length===3){c.fillStyle=PEN;c.font='13px '+F;c.textAlign='right';c.fillText(d[2],298.5,118.5);c.textAlign='center';c.fillText(d[1],315.5,118.5);c.textAlign='left';c.fillText(d[0].slice(2),333.5,118.5)}
  const k=+$('cat').value;
  if(k>=0){const x=BOX[k];c.strokeStyle=PEN;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(x-4.5,140.5);c.lineTo(x-1,145);c.lineTo(x+6.5,134);c.stroke()}
- const t=$('title').value.trim().replace(/\s+/g,' '),shown=t||(hints?'your title here':'');
- if(shown){const words=shown.split(' ');let size=30,r;
-  for(;size>=13;size-=1){c.font=size+'px '+F;r=wrapInto(c,words,[188,188,188,188].slice(0,size>22?3:4));if(r.done&&r.lines.every(l=>c.measureText(l).width<=190))break}
-  if(size<13)size=13;if(!r.done)r.lines[r.lines.length-1]+=' '+words.slice(r.i).join(' ');
-  const lh=size*1.12,y0=254-(r.lines.length-1)*lh/2+size*.32;c.textAlign='center';c.fillStyle=t?PEN:'#8f8f8f';
-  r.lines.forEach((l,i)=>c.fillText(l,309+j[0],y0+i*lh+j[1]))}
  c.fillStyle=INK;for(let i=0;i<stars;i++)star5(c,STX[i],348.6,12.2);
 }
 function render2(c,px,f,hints){
  const k=px/1080,mv=f>=0;c.setTransform(k,0,0,k,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- S2.forEach((s,i)=>{const q=mv?JIT[(f+i*2)%JIT.length]:Z;c.save();c.translate(s.cx,s.cy);c.rotate(s.rot);c.beginPath();c.rect(-s.w/2-PAD,-s.h/2-PAD,s.w+PAD*2,s.h+PAD*2);c.clip();
+ S2.forEach((s,i)=>{if(s.post)return;const q=mv?JIT[(f+i*2)%JIT.length]:Z;c.save();c.translate(s.cx,s.cy);c.rotate(s.rot);c.beginPath();c.rect(-s.w/2-PAD,-s.h/2-PAD,s.w+PAD*2,s.h+PAD*2);c.clip();
   c.fillStyle=s.bg;c.fillRect(-s.w,-s.h,s.w*2,s.h*2);c.translate(q[6]*1.5,q[7]*1.5);c.rotate(q[8]);slotFill(c,s,hints);c.restore()});
  const img=mv&&ready(frames2[f])?frames2[f]:art2;if(ready(img))c.drawImage(img,0,0,1080,1080);
  if(mv){c.fillStyle='#274069';SPARK2.forEach((p,i)=>{const t=TW[(f+i*2)%TW.length];if(t>.1)spark(c,p[0],p[1],p[2]*t)})}
+ S2.forEach((s,i)=>{if(!s.post)return;const q=mv?JIT[(f+i*2)%JIT.length]:Z,P=s.pad??PAD;c.save();c.translate(s.cx,s.cy);c.rotate(s.rot);if(s.fr){c.save();c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=9*k;c.shadowOffsetY=3*k;c.fillStyle='#fbfbf9';c.fillRect(-s.w/2-s.fr,-s.h/2-s.fr,s.w+s.fr*2,s.h+s.fr*2);c.restore()}c.beginPath();c.rect(-s.w/2-P,-s.h/2-P,s.w+P*2,s.h+P*2);c.clip();c.fillStyle=s.bg;c.fillRect(-s.w,-s.h,s.w*2,s.h*2);c.translate(q[6]*1.5,q[7]*1.5);c.rotate(q[8]);slotFill(c,s,hints);c.restore()});
  ticket(c,hints,mv?JIT[f%JIT.length]:Z);
 }
 
